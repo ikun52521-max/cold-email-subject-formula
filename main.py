@@ -9,6 +9,7 @@ reps as the trigger, a peer's onboarding time cut from 9 to 4 days, and a
 six-week timeframe.
 """
 
+import re
 from pathlib import Path
 
 ENTRY = (
@@ -37,6 +38,15 @@ def validate(text: str) -> None:
         raise ValueError("formula line has no fill-in slots")
     if "[" in example or "]" in example:
         raise ValueError("example still contains unfilled slots")
+    # Keep the slots few and obvious so the formula refills without rewriting,
+    # and keep the example free of spam signals a busy stranger deletes on.
+    slots = re.findall(r"\[[^\]]+\]", formula)
+    if not 3 <= len(slots) <= 5:
+        raise ValueError(f"formula has {len(slots)} slots, must be 3-5")
+    if "!" in text or any(word.isupper() and len(word) > 2 for word in words):
+        raise ValueError("entry uses spammy punctuation or shouting caps")
+    if not any(char.isdigit() for char in example):
+        raise ValueError("example carries no concrete number")
 
 
 def main() -> None:
